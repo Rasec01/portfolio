@@ -1198,7 +1198,7 @@ footer{text-align:center;padding:2rem;border-top:1px solid var(--border);color:v
   <div class="section-label" data-i18n="opt_label">Interactive Tool</div>
   <h2 data-i18n="opt_title">Portfolio Optimizer (Markowitz)</h2>
   <div class="opt-card">
-    <p style="font-size:.88rem;color:var(--muted);margin-bottom:1.5rem" data-i18n="opt_p">Adjust expected returns, volatilities, and correlations for three assets. Then choose to maximize Sharpe ratio or minimize variance.</p>
+    <p style="font-size:.88rem;color:var(--muted);margin-bottom:1.5rem" data-i18n="opt_p">Adjust expected returns, volatilities, and correlations for three assets. Then choose to maximize Sharpe ratio or minimize variance. The cloud shows 6,000 Monte Carlo portfolios and the dashed line is the Capital Market Line.</p>
 
     <!-- Asset inputs -->
     <div class="opt-assets">
@@ -1298,6 +1298,16 @@ footer{text-align:center;padding:2rem;border-top:1px solid var(--border);color:v
       var vol=Math.sqrt(Math.max(0,vv));
       return{ret:ret,vol:vol,sh:vol>0.0001?(ret-rf)/vol:0,a:a,b:b,c:c};
     }
+    // Random long-only weights, uniform over the simplex; fixed seed so the cloud is stable
+    function mcPoints(n){
+      var out=[],seed=12345;
+      function rnd(){seed=(seed*1664525+1013904223)>>>0;return (seed+0.5)/4294967296;}
+      for(var i=0;i<n;i++){
+        var x=-Math.log(rnd()),y=-Math.log(rnd()),z=-Math.log(rnd()),s=x+y+z;
+        out.push(portfolio(x/s,y/s,z/s));
+      }
+      return out;
+    }
     function allPoints(){
       var pts=[],s=0.008;
       for(var a=0;a<=1.001;a+=s)for(var b=0;b<=1.001-a;b+=s)
@@ -1318,9 +1328,11 @@ footer{text-align:center;padding:2rem;border-top:1px solid var(--border);color:v
         document.getElementById('optVn').textContent=(best.vol*100).toFixed(2)+'%';
         document.getElementById('optSn').textContent=best.sh.toFixed(3);
       }
-      drawOpt(pts,best,maxSharpe);
+      var tan=null,tv=-1e9;
+      for(var i=0;i<pts.length;i++){if(pts[i].sh>tv){tv=pts[i].sh;tan=pts[i];}}
+      drawOpt(pts,best,maxSharpe,mcPoints(6000),tan,gv('optRf2')/100);
     };
-    function drawOpt(pts,best,maxSharpe){
+    function drawOpt(pts,best,maxSharpe,mc,tan,rf){
       var cv=document.getElementById('optCanvas');
       var dpr=Math.max(window.devicePixelRatio||1, 2);
       var cssW=cv.offsetWidth||cv.parentElement.offsetWidth||900;
@@ -1340,9 +1352,9 @@ footer{text-align:center;padding:2rem;border-top:1px solid var(--border);color:v
       var iw=W-pl-pr,ih=H-pt-pb;
       var vs=pts.map(function(p){return p.vol});
       var rs=pts.map(function(p){return p.ret});
-      var mnV=Math.max(0,Math.min.apply(null,vs)-0.008);
+      var mnV=0;
       var mxV=Math.max.apply(null,vs)+0.025;
-      var mnR=Math.min.apply(null,rs)-0.008;
+      var mnR=Math.min(rf,Math.min.apply(null,rs))-0.008;
       var mxR=Math.max.apply(null,rs)+0.025;
       function sx(v){return pl+((v-mnV)/(mxV-mnV))*iw;}
       function sy(r){return H-pb-((r-mnR)/(mxR-mnR))*ih;}
@@ -1366,22 +1378,24 @@ footer{text-align:center;padding:2rem;border-top:1px solid var(--border);color:v
       // Axis labels
       ctx.fillStyle='#374151'; ctx.font='bold '+(isMobile?'10':'12')+'px system-ui,sans-serif';
       ctx.textAlign='center';
-      ctx.fillText('Volatility (Risk)',pl+iw/2,H-pb+(isMobile?22:28));
+      ctx.fillText('Volatility (Risk)',pl+iw/2,H-pb+(isMobile?33:28));
       if(!isMobile){
         ctx.save(); ctx.translate(14,pt+ih/2); ctx.rotate(-Math.PI/2);
         ctx.fillText('Expected Return',0,0); ctx.restore();
       }
 
-      // Scatter cloud (all portfolios)
-      for(var i=0;i<pts.length;i++){
-        var p=pts[i];
-        var t=(p.sh-(-2))/(4-(-2));
+      // Monte Carlo cloud: random long-only portfolios, coloured by Sharpe ratio
+      var shs=mc.map(function(p){return p.sh});
+      var shLo=Math.min.apply(null,shs),shHi=Math.max.apply(null,shs);
+      for(var i=0;i<mc.length;i++){
+        var p=mc[i];
+        var t=(p.sh-shLo)/Math.max(1e-9,shHi-shLo);
         var r=Math.round(30+t*(220-30));
         var g2=Math.round(58+t*(100-58));
         var b2=Math.round(95+t*(30-95));
         ctx.beginPath();
         ctx.arc(sx(p.vol),sy(p.ret),1.2,0,Math.PI*2);
-        ctx.fillStyle='rgba('+r+','+g2+','+b2+',0.28)';
+        ctx.fillStyle='rgba('+r+','+g2+','+b2+',0.4)';
         ctx.fill();
       }
 
@@ -1391,7 +1405,10 @@ footer{text-align:center;padding:2rem;border-top:1px solid var(--border);color:v
         var p=pts[i],k=(p.ret*600|0);
         if(!bkts[k]||p.vol<bkts[k].vol)bkts[k]=p;
       }
-      var fr=Object.values(bkts).sort(function(a,b){return a.vol-b.vol});
+      // Keep only the efficient part: returns at or above the minimum-variance portfolio
+      var mvP=pts[0];
+      for(var i=1;i<pts.length;i++){if(pts[i].vol<mvP.vol)mvP=pts[i];}
+      var fr=Object.values(bkts).filter(function(p){return p.ret>=mvP.ret-1e-9}).sort(function(a,b){return a.ret-b.ret});
       if(fr.length>1){
         var grad=ctx.createLinearGradient(sx(fr[0].vol),0,sx(fr[fr.length-1].vol),0);
         grad.addColorStop(0,'#1e3a5f'); grad.addColorStop(1,'#2563eb');
@@ -1399,6 +1416,17 @@ footer{text-align:center;padding:2rem;border-top:1px solid var(--border);color:v
         ctx.moveTo(sx(fr[0].vol),sy(fr[0].ret));
         for(var i=1;i<fr.length;i++)ctx.lineTo(sx(fr[i].vol),sy(fr[i].ret));
         ctx.strokeStyle=grad; ctx.lineWidth=2.5; ctx.lineJoin='round'; ctx.lineCap='round'; ctx.stroke();
+      }
+
+      // Capital Market Line: risk-free rate through the max-Sharpe (tangency) portfolio
+      if(tan&&tan.vol>0){
+        var slope=(tan.ret-rf)/tan.vol;
+        ctx.save(); ctx.beginPath(); ctx.rect(pl,pt,iw,ih); ctx.clip();
+        ctx.setLineDash([7,5]); ctx.strokeStyle='#ea580c'; ctx.lineWidth=2;
+        ctx.beginPath(); ctx.moveTo(sx(0),sy(rf)); ctx.lineTo(sx(mxV),sy(rf+slope*mxV)); ctx.stroke();
+        ctx.restore();
+        ctx.beginPath(); ctx.arc(sx(0),sy(rf),5,0,Math.PI*2); ctx.fillStyle='#ea580c'; ctx.fill();
+        ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.stroke();
       }
 
       // Asset markers
@@ -1444,6 +1472,8 @@ footer{text-align:center;padding:2rem;border-top:1px solid var(--border);color:v
         {c:'#16a34a',l:'Asset B',dot:true},
         {c:'#d97706',l:'Asset C',dot:true},
         {c:'#1e3a5f',l:'Frontier',dot:false},
+        {c:'#a35f3c',l:'Monte Carlo',dot:true},
+        {c:'#ea580c',l:isMobile?'CML':'Capital Market Line',dot:false},
         {c:'#dc2626',l:maxSharpe?'Max Sharpe':'Min Var',dot:true}
       ];
       ctx.font='600 11px system-ui,sans-serif';
@@ -1721,7 +1751,7 @@ en:{
   calc_initial:"Initial Amount ($)",calc_monthly:"Monthly Contribution ($)",calc_return:"Annual Return (%)",calc_years:"Years to Grow",
   calc_btn:"Calculate",calc_result_label:"Estimated portfolio value at retirement",
   calc_disclaimer:"For illustrative purposes only. Past performance does not guarantee future results.",
-  nav_optimizer:"Optimizer",opt_label:"Interactive Tool",opt_title:"Portfolio Optimizer (Markowitz)",opt_sub:"Find the optimal asset allocation",opt_p:"Adjust expected returns, volatilities, and correlations for three assets. Then choose to maximize Sharpe ratio or minimize variance.",opt_return:"Return (%)",opt_vol:"Volatility (%)",opt_vol_lbl:"Volatility",opt_corr_title:"Correlations",opt_exp_ret:"Expected Return",opt_sharpe:"Sharpe Ratio",opt_disclaimer:"Optimization based on historical assumptions. Not financial advice.",
+  nav_optimizer:"Optimizer",opt_label:"Interactive Tool",opt_title:"Portfolio Optimizer (Markowitz)",opt_sub:"Find the optimal asset allocation",opt_p:"Adjust expected returns, volatilities, and correlations for three assets. Then choose to maximize Sharpe ratio or minimize variance. The cloud shows 6,000 Monte Carlo portfolios and the dashed line is the Capital Market Line.",opt_return:"Return (%)",opt_vol:"Volatility (%)",opt_vol_lbl:"Volatility",opt_corr_title:"Correlations",opt_exp_ret:"Expected Return",opt_sharpe:"Sharpe Ratio",opt_disclaimer:"Optimization based on historical assumptions. Not financial advice.",
   
   
   
@@ -1816,7 +1846,7 @@ es:{
   calc_initial:"Importe inicial ($)",calc_monthly:"Aportación mensual ($)",calc_return:"Rentabilidad anual (%)",calc_years:"Años de crecimiento",
   calc_btn:"Calcular",calc_result_label:"Valor estimado de la cartera al jubilarse",
   calc_disclaimer:"Solo con fines ilustrativos. Los resultados pasados no garantizan resultados futuros.",
-  nav_optimizer:"Optimizador",opt_label:"Herramienta Interactiva",opt_title:"Optimizador de Carteras (Markowitz)",opt_sub:"Encuentra la asignación óptima",opt_p:"Ajusta rentabilidades esperadas, volatilidades y correlaciones para tres activos. Luego elige maximizar Sharpe o minimizar varianza.",opt_return:"Rentabilidad (%)",opt_vol:"Volatilidad (%)",opt_vol_lbl:"Volatilidad",opt_corr_title:"Correlaciones",opt_exp_ret:"Rentabilidad esperada",opt_sharpe:"Ratio Sharpe",opt_disclaimer:"Optimización basada en supuestos históricos. No es asesoramiento financiero.",
+  nav_optimizer:"Optimizador",opt_label:"Herramienta Interactiva",opt_title:"Optimizador de Carteras (Markowitz)",opt_sub:"Encuentra la asignación óptima",opt_p:"Ajusta rentabilidades esperadas, volatilidades y correlaciones para tres activos. Luego elige maximizar Sharpe o minimizar varianza. La nube muestra 6.000 carteras simuladas por Monte Carlo y la línea discontinua es la línea del mercado de capitales.",opt_return:"Rentabilidad (%)",opt_vol:"Volatilidad (%)",opt_vol_lbl:"Volatilidad",opt_corr_title:"Correlaciones",opt_exp_ret:"Rentabilidad esperada",opt_sharpe:"Ratio Sharpe",opt_disclaimer:"Optimización basada en supuestos históricos. No es asesoramiento financiero.",
   
   
   
@@ -1911,7 +1941,7 @@ fr:{
   calc_initial:"Montant initial ($)",calc_monthly:"Contribution mensuelle ($)",calc_return:"Rendement annuel (%)",calc_years:"Années de croissance",
   calc_btn:"Calculer",calc_result_label:"Valeur estimée du portefeuille à la retraite",
   calc_disclaimer:"À titre indicatif uniquement. Les performances passées ne garantissent pas les résultats futurs.",
-  nav_optimizer:"Optimiseur",opt_label:"Outil Interactif",opt_title:"Optimiseur de Portefeuille (Markowitz)",opt_sub:"Trouvez l'allocation optimale",opt_p:"Ajustez les rendements attendus, volatilités et corrélations pour trois actifs. Choisissez ensuite de maximiser le Sharpe ou minimiser la variance.",opt_return:"Rendement (%)",opt_vol:"Volatilité (%)",opt_vol_lbl:"Volatilité",opt_corr_title:"Corrélations",opt_exp_ret:"Rendement attendu",opt_sharpe:"Ratio Sharpe",opt_disclaimer:"Optimisation basée sur des hypothèses historiques. Pas un conseil financier.",
+  nav_optimizer:"Optimiseur",opt_label:"Outil Interactif",opt_title:"Optimiseur de Portefeuille (Markowitz)",opt_sub:"Trouvez l'allocation optimale",opt_p:"Ajustez les rendements attendus, volatilités et corrélations pour trois actifs. Choisissez ensuite de maximiser le Sharpe ou minimiser la variance. Le nuage montre 6 000 portefeuilles Monte Carlo et la ligne pointillée est la Capital Market Line.",opt_return:"Rendement (%)",opt_vol:"Volatilité (%)",opt_vol_lbl:"Volatilité",opt_corr_title:"Corrélations",opt_exp_ret:"Rendement attendu",opt_sharpe:"Ratio Sharpe",opt_disclaimer:"Optimisation basée sur des hypothèses historiques. Pas un conseil financier.",
   
   
   
@@ -2007,7 +2037,7 @@ zh:{
   calc_initial:"初始金额 ($)",calc_monthly:"每月储蓄 ($)",calc_return:"年化收益率 (%)",calc_years:"增长年数",
   calc_btn:"计算",calc_result_label:"预计退休时的投资组合价值",
   calc_disclaimer:"仅供参考，过往表现不代表未来结果。",
-  nav_optimizer:"优化器",opt_label:"互动工具",opt_title:"投资组合优化器 (马科维茨)",opt_sub:"找到最优资产配置",opt_p:"调整三种资产的预期收益、波动率和相关性。然后选择最大化夏普比率或最小化方差。",opt_return:"收益率 (%)",opt_vol:"波动率 (%)",opt_vol_lbl:"波动率",opt_corr_title:"相关性",opt_exp_ret:"预期收益",opt_sharpe:"夏普比率",opt_disclaimer:"优化基于历史假设，不构成财务建议。",
+  nav_optimizer:"优化器",opt_label:"互动工具",opt_title:"投资组合优化器 (马科维茨)",opt_sub:"找到最优资产配置",opt_p:"调整三种资产的预期收益、波动率和相关性。然后选择最大化夏普比率或最小化方差。散点为 6,000 个蒙特卡洛模拟组合，虚线为资本市场线。",opt_return:"收益率 (%)",opt_vol:"波动率 (%)",opt_vol_lbl:"波动率",opt_corr_title:"相关性",opt_exp_ret:"预期收益",opt_sharpe:"夏普比率",opt_disclaimer:"优化基于历史假设，不构成财务建议。",
   
   
   
