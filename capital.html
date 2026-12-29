@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>P&amp;G capital plan</title>
+<meta name="claude:search" content="Interactive dashboard on Procter & Gamble's capital plan for FY2027 to FY2031. Pick how projects are funded, move the cost of capital, compare stress cases and break down sales growth. Navy and gold, built from SEC filings with hypothetical projects.">
+<meta name="description" content="Interactive case study: can Procter & Gamble afford its plan, which projects should it fund, and how should it pay for them?">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1522);--ink:light-dark(#14233a,#e9eef6);--soft:light-dark(#56657a,#a3b0c3);--line:light-dark(#d9dfe8,#2b3a52);--field:light-dark(#f4f1e8,#14213a);--navy:#0b1f3a;--gold:#c9a95c;--goldink:light-dark(#7d6223,#d9bd78);--blue:light-dark(#257de0,#4f9cf0);--grey:light-dark(#8b96a5,#7c899c);--risk:light-dark(#c9501a,#f08a55)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;line-height:1.06;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(28px,3.6vw,38px)}
+p{margin:0;max-width:68ch}a{color:var(--goldink)}
+.band{padding:clamp(32px,4.5vw,60px) max(16px,5vw)}.in{max-width:1180px;margin:auto;display:grid;gap:24px}
+.soft{color:var(--soft)}.small{font-size:14px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:6px;background:transparent;color:inherit;cursor:pointer}
+button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#14233a;font-weight:600}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.nums{display:flex;flex-wrap:wrap;gap:16px 48px}.nums b{display:block;font:700 clamp(34px,4.6vw,48px)/1.05 "Cormorant Garamond",Georgia,serif;font-variant-numeric:lining-nums}
+.nums span{font-size:14px;color:var(--soft)}
+svg{display:block;width:100%}svg text{font-size:13px;fill:var(--soft)}svg .v{fill:var(--ink);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}th{text-align:left;font-weight:600;color:var(--soft);font-size:14px}
+th,td{padding:8px 10px 8px 0;border-bottom:1px solid var(--line)}.r{text-align:right}
+select{font:inherit;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:inherit;max-width:100%}
+input[type=range]{width:100%;height:44px;accent-color:var(--gold)}label{font-size:14px;color:var(--soft);display:grid;gap:4px}
+.row{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:12px;align-items:center;font-size:15px}
+.bar{display:flex;align-items:center;gap:10px}.bar i{height:26px;border-radius:0 3px 3px 0;flex:none}
+@media(max-width:600px){.opt{display:none}table{font-size:14px}.row{grid-template-columns:minmax(0,120px) minmax(0,1fr);font-size:14px}}
+</style>
+</head>
+<body>
+<style>
+.hero{background:var(--navy);color:#f2f5fa;--ink:#f2f5fa;--soft:#b4c1d4;--line:#3b5072;--blue:#6fb0f7;--risk:#ff9a66}
+.hero .in{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px 48px;align-items:center}.hero .txt{display:grid;gap:22px}
+@media(max-width:860px){.hero .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="band hero"><div class="in">
+<div class="txt">
+<h1>P&amp;G can afford its plan, but not its next projects on new debt alone</h1>
+<p>A case study on Procter &amp; Gamble for FY2027 to FY2031, built from its SEC filings. Choose how to pay for $5.6bn of new projects:</p>
+<div class="seg" id="fund" role="group" aria-label="How the projects are funded"></div>
+<div class="nums" id="fnums" aria-live="polite"></div>
+</div>
+<div><p class="small soft">Net debt / EBITDA across 10,000 simulated plans. Bands hold the middle 50% and 90%.</p><svg id="fan" height="380" role="img" aria-label="Simulated range of net debt to EBITDA by fiscal year against the 1.25 limit"></svg></div>
+</div></header>
+
+<main>
+<section class="band" id="projects"><div class="in">
+<h2>Which projects are worth funding</h2>
+<p>Twenty hypothetical projects compete for one budget. An optimiser finds more value than any simple ranking. Move the cost of capital to value the same choices again.</p>
+<style>.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px 48px;align-items:start}.stackg{display:grid;gap:20px}@media(min-width:861px){.two>.stackg{position:sticky;top:24px}}@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}</style>
+<div class="two">
+<div class="stackg">
+<label for="wacc">Cost of capital<input type="range" id="wacc" min="-2" max="3" step="0.25" value="0"></label>
+<div class="nums" id="pnums" aria-live="polite"></div>
+<div class="stackg" id="methods" style="gap:10px"></div>
+<p class="small soft">Net present value, $ million, for the projects each method picks at the base rate of 8.32%.</p>
+</div>
+<div><table><thead><tr><th>Project</th><th class="opt">Type</th><th class="r">Invest, $m</th><th class="r">NPV, $m</th><th class="r">Start</th></tr></thead><tbody id="plist"></tbody></table></div>
+</div></div></section>
+
+<section class="band" id="stress" style="background:var(--field)"><div class="in">
+<h2>What a bad year does to the balance sheet</h2>
+<p>Two cases replay P&amp;G’s own history, one is a hypothetical price war, and the last combines all three. Choose a response:</p>
+<div class="seg" id="resp" role="group" aria-label="Response"></div>
+<div class="stackg" id="sbars" style="gap:12px"></div>
+<p class="small soft">Highest net debt / EBITDA from FY2027 to FY2031, with the recommended projects. A pause runs from January 2027 to June 2028; about $2.5bn of FY2027 buybacks is assumed done before it. The line marks the 1.25x limit assumed in this study.</p>
+</div></section>
+
+<section class="band" id="growth"><div class="in">
+<h2>Where sales growth came from</h2>
+<div class="seg"><label for="yr">Fiscal year<select id="yr"></select></label><label for="sg">Segment<select id="sg"></select></label></div>
+<svg id="wf" height="340" role="img" aria-label="Change in net sales by driver"></svg>
+<p class="small soft">Change in net sales on the year before, $ million, from P&amp;G’s quarterly releases.</p>
+</div></section>
+
+<section class="band" id="signals" style="background:var(--field)"><div class="in">
+<h2>Four signals that would change the advice</h2>
+<table><thead><tr><th style="width:44%">If this happens</th><th>Then do this</th></tr></thead><tbody id="sig"></tbody></table>
+</div></section>
+</main>
+
+<footer class="band"><div class="in">
+<h2>What to trust, and what not to</h2>
+<p><b>From filings:</b> all results to FY2026 and the first quarter of FY2027. Fiscal years end on 30 June.</p>
+<p><b>Assumptions:</b> the projects are hypothetical, sized from published segment figures, and say nothing about P&amp;G’s real pipeline. The 1.25x limit is this study’s, not P&amp;G’s policy. EBITDA is pre-tax income plus net interest plus depreciation and amortisation.</p>
+<p>By Cesar A. Gonzalez, <a href="https://cesarglez.com">cesarglez.com</a>. Code, tests and Power BI report: <a href="https://github.com/Rasec01/strategic-capital-allocation">github.com/Rasec01/strategic-capital-allocation</a>. Independent work, not affiliated with P&amp;G and not investment advice.</p>
+</div></footer>
+
+<script>
+{
+const D={"wacc":0.0832,"g":0.025,"limit":1.25,"fan":[[{"fy":2027,"p5":1.0062,"p25":1.0951,"p50":1.1604,"p75":1.2289,"p95":1.3406,"over":0.1947,"eps":6.7857},{"fy":2028,"p5":0.898,"p25":1.0284,"p50":1.1267,"p75":1.2326,"p95":1.3937,"over":0.2168,"eps":7.0349},{"fy":2029,"p5":0.7849,"p25":0.9592,"p50":1.0895,"p75":1.2277,"p95":1.451,"over":0.2201,"eps":7.3286},{"fy":2030,"p5":0.6703,"p25":0.8922,"p50":1.0509,"p75":1.2269,"p95":1.5082,"over":0.2229,"eps":7.6293},{"fy":2031,"p5":0.5568,"p25":0.8146,"p50":1.0162,"p75":1.2245,"p95":1.5645,"over":0.2258,"eps":7.9406}],[{"fy":2027,"p5":1.0664,"p25":1.1582,"p50":1.2258,"p75":1.2966,"p95":1.4121,"over":0.4058,"eps":6.7857},{"fy":2028,"p5":0.9964,"p25":1.1331,"p50":1.2356,"p75":1.3467,"p95":1.5158,"over":0.4574,"eps":7.0045},{"fy":2029,"p5":0.8946,"p25":1.0771,"p50":1.2144,"p75":1.358,"p95":1.5914,"over":0.4312,"eps":7.2758},{"fy":2030,"p5":0.7664,"p25":0.9953,"p50":1.1585,"p75":1.341,"p95":1.6326,"over":0.3669,"eps":7.5667},{"fy":2031,"p5":0.6523,"p25":0.9186,"p50":1.1262,"p75":1.3404,"p95":1.6937,"over":0.3439,"eps":7.8836}],[{"fy":2027,"p5":1.0077,"p25":1.0967,"p50":1.1621,"p75":1.2307,"p95":1.3424,"over":0.1977,"eps":6.7727},{"fy":2028,"p5":0.9021,"p25":1.0326,"p50":1.1312,"p75":1.2374,"p95":1.3987,"over":0.227,"eps":6.9979},{"fy":2029,"p5":0.792,"p25":0.9668,"p50":1.0975,"p75":1.2358,"p95":1.46,"over":0.23,"eps":7.2756},{"fy":2030,"p5":0.6649,"p25":0.8862,"p50":1.0446,"p75":1.2204,"p95":1.5012,"over":0.216,"eps":7.5686},{"fy":2031,"p5":0.5542,"p25":0.8119,"p50":1.0132,"p75":1.2215,"p95":1.5612,"over":0.2226,"eps":7.884}]],"projects":[{"id":"P01","name":"Diaper plant, greenfield","type":"Capacity","inv":530.0,"cf":[-318.0,-185.6,73.424,115.733,132.614,135.076,137.587,140.149,142.762,145.427,148.145,150.918,212.531],"tail":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"id":"P02","name":"Diaper lines, debottlenecking","type":"Capacity","inv":230.0,"cf":[-230.0,15.436,39.018,62.21,71.464,72.813,74.19,75.594,77.026,78.487,79.977,81.497,115.271],"tail":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"id":"P03","name":"Paper machine","type":"Capacity","inv":380.0,"cf":[-228.0,-135.437,45.408,70.953,81.145,82.632,84.148,85.695,87.272,88.881,90.523,92.197,129.397],"tail":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"id":"P04","name":"Converting-line automation","type":"Automation","inv":305.0,"cf":[-183.0,-89.201,65.773,66.956,68.163,69.394,70.649,71.93,73.236,74.568,75.927],"tail":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"id":"P05","name":"Premium feminine-care launch","type":"Innovation","inv":120.0,"cf":[-72.0,-95.781,25.047,41.201,48.374,49.289,50.223,51.176,52.147,53.138,75.156],"tail":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"id":"P06","name":"Unit-dose laundry capacity","type":"Capacity","inv":350.0,"cf":[-210.0,-123.533,47.172,75.42,87.573,89.199,90.858,92.549,94.275,96.035,97.83,99.661,144.435],"tail":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"id":"P07","name":"Liquids plant automation","type":"Automation","inv":200.0,"cf":[-120.0,-57.7,44.746,45.554,46.378,47.219,48.077,48.952,49.844,50.754,51.682],"tail":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"id":"P08","name":"Habitat care expansion","type":"Innovation","inv":75.0,"cf":[-45.0,-66.628,13.794,22.804,27.177,27.688,28.209,28.741,29.283,29.836,43.362],"tail":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"id":"P09","name":"Premium dish-care line","type":"Capacity","inv":175.0,"cf":[-105.0,-61.155,25.533,41.002,47.658,48.548,49.456,50.383,51.328,52.291,53.275,54.277,78.797],"tail":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"id":"P10","name":"Skin-care plant","type":"Capacity","inv":145.0,"cf":[-87.0,-51.586,18.979,30.801,36.252,36.925,37.611,38.311,39.026,39.754,40.497,41.255,61.497],"tail":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"id":"P11","name":"Hair-care automation","type":"Automation","inv":85.0,"cf":[-51.0,-25.533,16.956,17.258,17.567,17.881,18.202,18.529,18.863,19.203,19.55],"tail":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"id":"P12","name":"Prestige skin-care brand","type":"Bolt-on","inv":900.0,"cf":[-900.0,46.656,50.389,54.42,58.773,63.475,68.231,72.595,76.442,79.654,82.126],"tail":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,84.18]},{"id":"P13","name":"Razor line renewal","type":"Automation","inv":160.0,"cf":[-96.0,-49.963,28.039,28.53,29.031,29.542,30.064,30.596,31.138,31.691,32.256],"tail":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"id":"P14","name":"Appliance platform launch","type":"Innovation","inv":80.0,"cf":[-48.0,-63.23,17.805,29.032,33.517,34.153,34.801,35.462,36.137,36.825,50.454],"tail":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"id":"P15","name":"Oral-care capacity","type":"Capacity","inv":205.0,"cf":[-123.0,-71.14,30.522,48.39,55.592,56.631,57.69,58.77,59.872,60.996,62.142,63.311,89.635],"tail":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"id":"P16","name":"Supplements capacity","type":"Capacity","inv":90.0,"cf":[-54.0,-31.049,13.961,22.179,25.492,25.969,26.456,26.953,27.46,27.977,28.504,29.042,41.149],"tail":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"id":"P17","name":"Consumer-health brand","type":"Bolt-on","inv":1500.0,"cf":[-1500.0,95.653,103.305,111.569,120.495,130.135,139.741,148.524,156.229,162.619,167.487],"tail":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,171.674]},{"id":"P18","name":"Supply-chain data platform","type":"Digital","inv":260.0,"cf":[-156.0,-76.299,55.295,68.239,69.439,70.663,71.912,73.185],"tail":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"id":"P19","name":"Network automation, wave 2","type":"Automation","inv":320.0,"cf":[-192.0,-88.517,79.352,80.8,82.277,83.784,85.321,86.888,88.487,90.118,91.782],"tail":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"id":"P20","name":"Water and emissions compliance","type":"Compliance","inv":240.0,"cf":[-144.0,-85.902,12.063,12.218,12.377,12.538,12.703,12.871,13.042,13.217,13.395,13.577,13.762],"tail":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]}],"methods":[{"name":"Optimiser","starts":[["P02",2028],["P03",2029],["P04",2029],["P05",2027],["P06",2029],["P07",2029],["P08",2028],["P09",2027],["P10",2027],["P12",2028],["P14",2027],["P15",2027],["P16",2027],["P17",2027],["P18",2029],["P19",2029],["P20",2028]]},{"name":"Ranked by NPV","starts":[["P01",2027],["P03",2028],["P04",2029],["P05",2029],["P06",2028],["P07",2029],["P08",2028],["P09",2029],["P10",2029],["P11",2029],["P12",2028],["P14",2029],["P15",2029],["P16",2029],["P17",2027],["P20",2027]]},{"name":"Ranked by IRR","starts":[["P02",2027],["P03",2029],["P04",2029],["P05",2028],["P06",2028],["P07",2029],["P08",2029],["P09",2028],["P10",2028],["P11",2029],["P12",2028],["P14",2027],["P15",2028],["P16",2027],["P17",2027],["P18",2029],["P20",2027]]},{"name":"Ranked by profitability index","starts":[["P02",2027],["P03",2029],["P04",2029],["P05",2028],["P06",2028],["P07",2029],["P08",2029],["P09",2028],["P10",2028],["P11",2029],["P12",2028],["P14",2027],["P15",2028],["P16",2027],["P17",2027],["P18",2029],["P20",2027]]}],"stress":[{"name":"Base plan","lev":[1.1632,1.1275,1.1275]},{"name":"Input costs, as in FY2022","lev":[1.2899,1.2519,1.2519]},{"name":"Strong dollar, as in FY2023","lev":[1.3482,1.2608,1.2608]},{"name":"Price war (hypothetical)","lev":[1.9943,1.7778,1.6317]},{"name":"All three together","lev":[2.5154,2.2823,2.125]}],"drivers":["Volume","Price","Mix","Currency","Deals, other","Corporate","Rounding"],"bridge":[[2019,"Baby, Feminine & Family Care",[136.2,268.3,46.2,-632.3,-45.5,0.0,-47.0]],[2019,"Beauty",[276.5,248.1,528.2,-525.2,-31.0,0.0,-5.6]],[2019,"Corporate",[0.0,0.0,0.0,0.0,0.0,-13.0,0.0]],[2019,"Fabric & Home Care",[963.9,267.6,214.4,-695.6,-160.6,0.0,49.3]],[2019,"Grooming",[-55.2,114.0,-15.1,-359.3,-33.5,0.0,-2.9]],[2019,"Health Care",[365.5,115.1,72.7,-254.1,53.1,0.0,8.8]],[2020,"Baby, Feminine & Family Care",[437.8,222.8,134.5,-223.1,45.6,0.0,-59.6]],[2020,"Beauty",[360.9,290.8,103.9,-288.2,0.0,0.0,-5.5]],[2020,"Corporate",[0.0,0.0,0.0,0.0,0.0,-89.0,0.0]],[2020,"Fabric & Home Care",[1378.8,168.6,390.4,-333.9,0.0,0.0,51.1]],[2020,"Grooming",[-47.1,108.4,-12.5,-170.1,0.0,0.0,-8.6]],[2020,"Health Care",[685.5,82.2,121.0,-162.5,81.3,0.0,2.5]],[2021,"Baby, Feminine & Family Care",[-2.1,275.4,92.2,138.8,-46.2,0.0,27.9]],[2021,"Beauty",[413.0,295.2,158.7,219.9,0.0,0.0,-27.9]],[2021,"Corporate",[0.0,0.0,0.0,0.0,0.0,45.0,0.0]],[2021,"Fabric & Home Care",[1226.0,174.4,644.2,247.0,0.0,0.0,-12.5]],[2021,"Grooming",[202.9,104.9,44.1,13.3,0.0,0.0,5.8]],[2021,"Health Care",[563.0,67.7,213.5,81.0,0.0,0.0,2.8]],[2022,"Baby, Feminine & Family Care",[187.9,608.6,281.8,-230.8,-0.6,0.0,39.2]],[2022,"Beauty",[3.0,495.1,-178.5,-20.0,35.1,0.0,-12.7]],[2022,"Corporate",[0.0,0.0,0.0,0.0,0.0,304.0,0.0]],[2022,"Fabric & Home Care",[772.8,1236.3,64.2,-516.6,-66.4,0.0,51.8]],[2022,"Grooming",[-2.2,287.7,47.1,-173.2,-16.7,0.0,4.4]],[2022,"Health Care",[372.4,242.0,369.6,-141.3,0.0,0.0,25.2]],[2023,"Baby, Feminine & Family Care",[-650.3,1578.9,346.1,-791.7,0.0,0.0,-2.0]],[2023,"Beauty",[-162.8,1178.8,-53.2,-859.8,157.8,0.0,7.2]],[2023,"Corporate",[0.0,0.0,0.0,0.0,0.0,21.0,0.0]],[2023,"Fabric & Home Care",[-1240.9,2960.8,482.8,-1314.1,-70.1,0.0,-3.6]],[2023,"Grooming",[-175.8,627.0,-151.4,-467.2,0.0,0.0,-0.6]],[2023,"Health Care",[-132.0,619.7,356.1,-442.4,-26.6,0.0,27.2]],[2024,"Baby, Feminine & Family Care",[-452.7,698.6,199.9,-353.7,0.0,0.0,-32.1]],[2024,"Beauty",[-2.5,681.7,-228.4,-374.1,112.6,0.0,22.7]],[2024,"Corporate",[0.0,0.0,0.0,0.0,0.0,-165.0,0.0]],[2024,"Fabric & Home Care",[144.2,915.8,213.6,-213.4,-1.6,0.0,65.5]],[2024,"Grooming",[47.0,493.6,17.7,-318.6,1.3,0.0,-5.9]],[2024,"Health Care",[-97.7,482.9,196.4,34.4,-56.4,0.0,7.4]],[2025,"Baby, Feminine & Family Care",[55.3,-1.4,49.4,-100.5,-49.4,0.0,17.6]],[2025,"Beauty",[-83.2,261.7,-231.2,-223.2,0.0,0.0,18.8]],[2025,"Corporate",[0.0,0.0,0.0,0.0,0.0,194.0,0.0]],[2025,"Fabric & Home Care",[78.9,72.7,150.6,-147.2,0.0,0.0,-32.0]],[2025,"Grooming",[119.0,131.6,-85.6,-113.4,-32.0,0.0,-10.7]],[2025,"Health Care",[-113.0,117.9,352.8,-116.9,-62.5,0.0,26.6]],[2026,"Baby, Feminine & Family Care",[-173.2,-50.9,0.0,297.6,53.0,0.0,26.5]],[2026,"Beauty",[557.6,227.0,-42.5,291.7,0.0,0.0,26.2]],[2026,"Corporate",[0.0,0.0,0.0,0.0,0.0,125.0,0.0]],[2026,"Fabric & Home Care",[58.6,222.3,-75.8,507.9,0.0,0.0,-17.1]],[2026,"Grooming",[-64.7,165.9,-51.3,176.6,16.8,0.0,11.6]],[2026,"Health Care",[-234.7,176.0,183.9,294.9,34.1,0.0,3.8]]],"signals":[["The margin for the rest of FY2027 is heading for 20.7%, against 22.3% in the plan","Pause buybacks: at that margin leverage reaches the limit this year, and a pause brings it below 1.0x the next"],["Leverage for FY2028 stays above the limit even with buybacks paused, as in a price war","Stop projects that have not started, except compliance. A price war would still peak near 1.6x"],["The cost of capital reaches 9.3%, against 8.32% today","Drop the prestige skin-care acquisition, which then adds no value"],["The project budget grows by $100m a year","Build the greenfield diaper plant instead of upgrading lines, and re-time three projects: $127m more value"]]};
+const $=i=>document.getElementById(i),n0=x=>(x<0?'−':'')+Math.abs(Math.round(x)).toLocaleString('en-US'),sg=x=>(x>0?'+':'')+n0(x);
+const el=(t,a,s)=>`<${t} ${Object.entries(a).map(([k,v])=>`${k}="${v}"`).join(' ')}>${s??''}</${t}>`;
+const S={fund:1,resp:0,method:0};
+const seg=(id,names,key,draw)=>{$(id).innerHTML=names.map((x,i)=>`<button type="button" aria-pressed="${i===S[key]}">${x}</button>`).join('');
+  [...$(id).children].forEach((b,i)=>b.onclick=()=>{S[key]=i;[...$(id).children].forEach((c,j)=>c.setAttribute('aria-pressed',j===i));draw()})};
+
+function fan(){
+  const f=D.fan[S.fund],s=$('fan'),W=s.clientWidth,H=380,L=44,R=62,T=14,B=30,lo=.4,hi=1.8;
+  const x=i=>L+(W-L-R)*i/(f.length-1),y=v=>T+(H-T-B)*(hi-v)/(hi-lo),line=k=>f.map((r,i)=>`${i?'L':'M'}${x(i)} ${y(r[k])}`).join('');
+  const area=(a,b)=>line(b)+f.map((r,i)=>i).reverse().map(i=>`L${x(i)} ${y(f[i][a])}`).join('')+'Z';
+  let o='';for(const v of[.5,.75,1,1.5,1.75])o+=el('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:'var(--line)'})+el('text',{x:L-8,y:y(v)+4,'text-anchor':'end'},v+'x');
+  o+=el('path',{d:area('p5','p95'),fill:'var(--blue)',opacity:.22})+el('path',{d:area('p25','p75'),fill:'var(--blue)',opacity:.4})+el('path',{d:line('p50'),fill:'none',stroke:'#fff','stroke-width':3});
+  o+=el('line',{x1:L,x2:W-R,y1:y(1.25),y2:y(1.25),stroke:'var(--risk)','stroke-width':2,'stroke-dasharray':'7 5'})+el('text',{x:W-R+8,y:y(1.25)+4,style:'fill:var(--risk);font-weight:600'},'Limit');
+  const e=f.at(-1),my=y(e.p50);o+=el('text',{x:W-R+8,y:Math.abs(my-y(1.25))<16?my+16:my+4,class:'v'},'Median');
+  f.forEach((r,i)=>o+=el('text',{x:x(i),y:H-8,'text-anchor':i?i===f.length-1?'end':'middle':'start'},'FY'+(W<520?r.fy-2000:r.fy))+el('rect',{x:x(i)-(W-L-R)/10,y:T,width:(W-L-R)/5,height:H-T-B,fill:'transparent'},`<title>FY${r.fy}: median ${r.p50.toFixed(2)}x, middle 90% from ${r.p5.toFixed(2)}x to ${r.p95.toFixed(2)}x</title>`));
+  s.innerHTML=o;
+  $('fnums').innerHTML=`<div><b>${Math.round(100*f[0].over)}%</b><span>chance above the limit in FY2027</span></div><div><b>${Math.round(100*Math.max(...f.map(r=>r.over)))}%</b><span>in the worst year</span></div><div><b>$${e.eps.toFixed(2)}</b><span>median EPS in FY2031</span></div>`;
+}
+const npv=(p,r)=>p.cf.reduce((a,c,i)=>a+(c+p.tail[i]/(r-D.g))/(1+r)**i,0);
+function projects(){
+  const r=D.wacc+ +$('wacc').value/100,v=Object.fromEntries(D.projects.map(p=>[p.id,npv(p,r)]));
+  const tot=D.methods.map(m=>m.starts.reduce((a,[i,y])=>a+v[i]/(1+r)**(y-2027),0)),mx=Math.max(1,...tot.map(Math.abs)),st=Object.fromEntries(D.methods[0].starts);
+  $('wacc').setAttribute('aria-valuetext',(100*r).toFixed(2)+'%');
+  $('pnums').innerHTML=`<div><b>${(100*r).toFixed(2)}%</b><span>cost of capital</span></div><div><b>$${n0(tot[0])}m</b><span>value of the optimiser’s 17 projects</span></div>`;
+  $('methods').innerHTML=D.methods.map((m,i)=>`<div class="row"><span>${m.name}</span><span class="bar"><i style="width:${Math.max(0,tot[i])/mx*72}%;background:var(${i?'--grey':'--blue'})"></i>${n0(tot[i])}</span></div>`).join('');
+  $('plist').innerHTML=[...D.projects].sort((a,b)=>v[b.id]-v[a.id]).map(p=>`<tr${st[p.id]?'':' class="soft"'}><td>${p.name}</td><td class="opt">${p.type}</td><td class="r">${n0(p.inv)}</td><td class="r"${v[p.id]<0?' style="color:var(--risk);font-weight:600"':''}>${n0(v[p.id])}</td><td class="r">${st[p.id]?'FY'+st[p.id]:'No'}</td></tr>`).join('');
+}
+function stress(){
+  const mx=2.6;$('sbars').innerHTML=D.stress.map(c=>{const v=c.lev[S.resp],bad=v>D.limit;
+    return `<div class="row"><span>${c.name}</span><span style="display:grid;grid-template-columns:minmax(0,1fr) 52px;align-items:center;gap:10px"><span class="bar" style="position:relative"><i style="width:${v/mx*100}%;background:var(${bad?'--risk':'--blue'})"></i><u style="position:absolute;left:${D.limit/mx*100}%;top:-6px;bottom:-6px;border-left:2px dashed var(--ink)"></u></span><b class="r">${v.toFixed(2)}x</b></span></div>`}).join('');
+}
+function bridge(){
+  const s=$('wf'),W=s.clientWidth,H=340,T=30,B=54,k=$('sg').value,y0=+$('yr').value,rows=D.bridge.filter(r=>r[0]===y0&&(k==='Group'||r[1]===k));
+  const v=D.drivers.map((d,i)=>rows.reduce((a,r)=>a+r[2][i],0)),pts=[];let c=0;D.drivers.forEach((d,i)=>{if(Math.abs(v[i])>=.5)pts.push([d,c,c+=v[i],v[i]])});pts.push(['Total',0,c,c]);
+  const lo=Math.min(0,...pts.flatMap(p=>[p[1],p[2]])),hi=Math.max(0,...pts.flatMap(p=>[p[1],p[2]])),y=t=>T+(H-T-B)*(hi-t)/((hi-lo)||1),w=W/pts.length;
+  s.innerHTML=el('line',{x1:0,x2:W,y1:y(0),y2:y(0),stroke:'var(--line)'})+pts.map((p,i)=>{const a=y(Math.max(p[1],p[2])),b=y(Math.min(p[1],p[2])),t=i===pts.length-1,X=w*i+w/2;
+    return el('rect',{x:w*i+w*.16,width:w*.68,y:a,height:Math.max(2,b-a),rx:2,fill:`var(${t?'--grey':p[3]<0?'--risk':'--blue'})`},`<title>${p[0]}: ${sg(p[3])}</title>`)+el('text',{x:X,y:a-7,'text-anchor':'middle',class:'v'},sg(p[3]))+(W<560&&{Currency:'FX',Corporate:'Corp.',Rounding:'Round.','Deals, other':'Deals'}[p[0]]||p[0]).split(' ').map((q,j)=>el('text',{x:X,y:H-30+j*15,'text-anchor':'middle',style:W<560?'font-size:11px':''},q)).join('')}).join('');
+}
+$('yr').innerHTML=[...new Set(D.bridge.map(r=>r[0]))].sort((a,b)=>b-a).map(y=>`<option value="${y}">FY${y}</option>`).join('');
+$('sg').innerHTML=['Group',...new Set(D.bridge.map(r=>r[1]))].map(x=>`<option value="${x.replace('&','&amp;')}">${x.replace('&','&amp;')}</option>`).join('');
+$('sig').innerHTML=D.signals.map(r=>`<tr><td>${r[0]}</td><td><b>${r[1]}</b></td></tr>`).join('');
+seg('fund',['No new projects','New debt','Lower buybacks'],'fund',fan);seg('resp',['Carry on','Pause buybacks from January','Pause and stop later projects'],'resp',stress);
+$('wacc').oninput=projects;$('yr').onchange=$('sg').onchange=bridge;
+projects();stress();
+const ro=new ResizeObserver(()=>{fan();bridge()});ro.observe($('fan'));ro.observe($('wf'));
+}
+</script>
+</body>
+</html>
